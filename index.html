@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>AWD - API Data Viewer for Food Recipes</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+     <link rel="stylesheet" href="css/styles.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="text/babel">
+      const { useState, useEffect } = React;
+    
+      function ApiDataViewer() {
+        const [apiUrl, setApiUrl] = useState('https://www.themealdb.com/api/json/v1/1/random.php');
+        const [data, setData] = useState(null);
+        const [loading, setLoading] = useState(false);
+        const [error, setError] = useState(null);
+        const [lastFetch, setLastFetch] = useState(null);
+
+        const fetchData = async () => {
+          if (!apiUrl.trim()) {
+            setError('Please enter a valid API URL. ');
+            return;
+          }
+
+          setLoading(true);
+          setError(null);
+          
+          try {
+            const response = await fetch(apiUrl);
+            
+            if (!response.ok) {
+              throw new Error(`HTTP Error: ${response.status} - ${response.statusText}`);
+            }
+            
+            const result = await response.json();
+            setData(result);
+            setLastFetch(new Date().toLocaleString());
+            setError(null);
+          } catch (err) {
+            setError(`Error fetching data: ${err.message}`);
+            setData(null);
+          } finally {
+            setLoading(false);
+          }
+        };
+
+        const formatJsonData = (obj) => {
+          return JSON.stringify(obj, null, 2);
+        };
+
+        const resetToHome = () => {
+          setData(null);
+          setError(null);
+          setLastFetch(null);
+          setApiUrl('https://www.themealdb.com/api/json/v1/1/random.php');
+        };
+
+        const getDataStats = () => {
+          if (!data) return null;
+          
+          const isArray = Array.isArray(data);
+          const count = isArray ? data.length : Object.keys(data).length;
+          const type = isArray ? 'Array' : 'Object';
+          const size = JSON.stringify(data).length;
+          
+          return { count, type, size };
+        };
+
+        const stats = getDataStats();
+
+        return (
+          <div className="container">
+            <div className="header">
+              <h1>API Data Viewer for Food Recipes</h1>
+              <p>Data viewer for TheMealDB API</p>
+            </div>
+
+            <div className="controls">
+              <div className="input-group">
+                <label htmlFor="apiUrl"><strong>API Endpoint URL:</strong></label>
+                <input
+                  id="apiUrl"
+                  type="text"
+                  value={apiUrl}
+                  onChange={(e) => setApiUrl(e.target.value)}
+                  placeholder="https://api.ejemplo.com/datos"
+                  onKeyPress={(e) => e.key === 'Enter' && fetchData()}
+                />
+              </div>
+              <button 
+                onClick={fetchData} 
+                disabled={loading}
+                style={{ alignSelf: 'end' }}
+              >
+                {loading ? 'Loading...' : 'Get Data'}
+              </button>
+              <button 
+                onClick={resetToHome}
+                style={{ 
+                  alignSelf: 'end',
+                  backgroundColor: '#6c757d',
+                  marginLeft: '10px'
+                }}
+              >
+                Home
+              </button>
+            </div>
+
+            {error && (
+              <div className="error">
+                <strong>Error:</strong> {error}
+              </div>
+            )}
+
+            {lastFetch && !error && (
+              <div className="success">
+                <strong>Data fetched successfully</strong> - Last updated: {lastFetch}
+              </div>
+            )}
+
+            {loading && (
+              <div className="loading">
+                <h3>Loading data...</h3>
+                <p>Fetching information from the endpoint...</p>
+              </div>
+            )}
+
+            {stats && (
+              <div className="stats">
+                <div className="stat-card">
+                  <div className="stat-value">{stats.type}</div>
+                  <div className="stat-label">Data Type</div>
+                </div>
+                <div className="stat-card">
+                  <div className="stat-value">{stats.count}</div>
+                  <div className="stat-label">{stats.type === 'Array' ? 'Items' : 'Properties'}</div>
+                </div>
+                <div className="stat-card">
+                  <div className="stat-value">{(stats.size / 1024).toFixed(2)} KB</div>
+                  <div className="stat-label">Data Size</div>
+                </div>
+              </div>
+            )}
+
+            {data && (
+              <div className="data-container">
+                <h3>Endpoint Data:</h3>
+                <div className="json-viewer">
+                  <pre>{formatJsonData(data)}</pre>
+                </div>
+              </div>
+            )}
+
+            {!data && !loading && !error && (
+              <div className="data-container">
+                <h3>Instructions:</h3>
+                <ul>
+                  <li><strong>Step 1:</strong> Enter your API endpoint URL</li>
+                  <li><strong>Step 2:</strong> Click "Get Data" or press Enter</li>
+                  <li><strong>Step 3:</strong> View the data in JSON format</li>
+                </ul>
+                <p><strong>Example URLs to try:</strong></p>
+                <ul>
+                  <li><code>https://www.themealdb.com/api/json/v1/1/random.php</code> Get a random meal</li>
+                  <li><code>https://www.themealdb.com/api/json/v1/1/search.php?s=chicken</code> Search for meals containing "chicken"</li>
+                  <li><code>https://www.themealdb.com/api/json/v1/1/filter.php?c=Seafood</code> Get meals that are seafood, search for "Category"</li>
+                  <li><code>https://www.themealdb.com/api/json/v1/1/lookup.php?i=52772</code> Get details of a specific meal by ID</li>
+                  <li><code>https://www.themealdb.com/api/json/v1/1/categories.php</code> Get a list of meal categories</li>
+                  <li><code>https://www.themealdb.com/api/json/v1/1/ingredients.php</code> Get a list of ingredients</li>
+                  <li><code>https://www.themealdb.com/api/json/v1/1/filter.php?a=Italian</code> Get meals that are Italian, search for "Country"</li>
+                </ul>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      const container = document.getElementById('root');
+      const root = ReactDOM.createRoot(container);
+      root.render(<ApiDataViewer />);
+    </script>
+  </body>
+</html>
